@@ -68,6 +68,40 @@ Opens a new tab. If `url` is provided, it navigates to it.
 Switches focus to the tab at the specified index.
 - **Example:** `await browser.switchTo(1);`
 
+---
+
+## Command Execution
+
+The `executeCommand` function (from `src/actions.ts`) allows you to run JSON-based commands against a `BrowserManager` instance. This is used by the daemon and CLI but can also be used programmatically.
+
+### Usage Example
+```typescript
+import { BrowserManager, executeCommand } from 'agent-browser';
+
+const browser = new BrowserManager();
+await browser.launch({ headless: true });
+
+const response = await executeCommand({
+  id: 'cmd-1',
+  action: 'navigate',
+  url: 'https://example.com'
+}, browser);
+
+console.log('Response:', response);
+```
+
+### Command Chaining
+You can chain a command with a tab switch by providing `subaction` and `subargs`.
+```typescript
+await executeCommand({
+  id: 'cmd-2',
+  action: 'tab_switch',
+  index: 0,
+  subaction: 'snapshot',
+  subargs: { interactive: true }
+}, browser);
+```
+
 #### `closeTab(index?: number): Promise<{ closed: number; remaining: number }>`
 Closes a specific tab or the active one.
 
@@ -144,27 +178,6 @@ Performs a tap on the element. Supports refs.
 Performs a swipe gesture.
 
 ---
-
-## Command Execution
-
-The `executeCommand` function (from `src/actions.ts`) allows you to run JSON-based commands against a `BrowserManager` instance. This is used by the daemon and CLI but can also be used programmatically.
-
-### Usage Example
-```typescript
-import { BrowserManager, executeCommand } from 'agent-browser';
-
-const browser = new BrowserManager();
-await browser.launch({ headless: true });
-
-const response = await executeCommand({
-  id: 'cmd-1',
-  action: 'navigate',
-  url: 'https://example.com'
-}, browser);
-
-console.log('Response:', response);
-```
-
 ---
 
 ## Error Handling
