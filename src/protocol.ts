@@ -782,6 +782,13 @@ const tabCloseSchema = baseCommandSchema.extend({
   index: z.number().nonnegative().optional(),
 });
 
+const multiSchema: z.ZodType<any> = z.lazy(() =>
+  baseCommandSchema.extend({
+    action: z.literal('multi'),
+    commands: z.array(commandSchema),
+  })
+);
+
 const windowNewSchema = baseCommandSchema.extend({
   action: z.literal('window_new'),
   viewport: z
@@ -793,8 +800,9 @@ const windowNewSchema = baseCommandSchema.extend({
 });
 
 // Union schema for all commands
-const commandSchema = z.discriminatedUnion('action', [
+const commandSchema: z.ZodType<any> = z.union([
   launchSchema,
+  multiSchema,
   navigateSchema,
   clickSchema,
   typeSchema,
