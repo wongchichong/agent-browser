@@ -32,6 +32,7 @@ import type {
   TabNewCommand,
   TabSwitchCommand,
   TabCloseCommand,
+  MultiCommand,
   WindowNewCommand,
   CookiesSetCommand,
   StorageGetCommand,
@@ -263,6 +264,8 @@ export async function executeCommand(command: Command, browser: BrowserManager):
         return await handleContent(command, browser);
       case 'close':
         return await handleClose(command, browser);
+      case 'multi':
+        return await handleMulti(command, browser);
       case 'tab_new':
         return await handleTabNew(command, browser);
       case 'tab_list':
@@ -737,6 +740,18 @@ async function handleClose(
 ): Promise<Response> {
   await browser.close();
   return successResponse(command.id, { closed: true });
+}
+
+async function handleMulti(
+  command: MultiCommand,
+  browser: BrowserManager
+): Promise<Response> {
+  let lastResponse: Response = successResponse(command.id, { multi: true });
+  for (const cmd of command.commands) {
+    lastResponse = await executeCommand(cmd, browser);
+    if (!lastResponse.success) break;
+  }
+  return { ...lastResponse, id: command.id };
 }
 
 async function handleTabNew(

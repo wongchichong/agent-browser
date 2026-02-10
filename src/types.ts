@@ -814,6 +814,11 @@ export interface TabCloseCommand extends BaseCommand {
   index?: number;
 }
 
+export interface MultiCommand extends BaseCommand {
+  action: 'multi';
+  commands: Command[];
+}
+
 export interface WindowNewCommand extends BaseCommand {
   action: 'window_new';
   viewport?: { width: number; height: number };
@@ -822,6 +827,7 @@ export interface WindowNewCommand extends BaseCommand {
 // Union of all command types
 export type Command =
   | LaunchCommand
+  | MultiCommand
   | NavigateCommand
   | ClickCommand
   | TypeCommand

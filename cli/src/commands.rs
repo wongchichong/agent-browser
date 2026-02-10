@@ -653,7 +653,22 @@ pub fn parse_command(args: &[String], flags: &Flags) -> Result<Value, ParseError
         "tab" => match rest.get(0).map(|s| *s) {
             Some("new") => {
                 let mut cmd = json!({ "id": id, "action": "tab_new" });
-                if let Some(url) = rest.get(1) {
+                let mut url_idx = 1;
+                if rest.get(1) == Some(&"open") {
+                    url_idx = 2;
+                }
+                if let Some(url) = rest.get(url_idx) {
+                    let url_lower = url.to_lowercase();
+                    let url = if url_lower.starts_with("http://")
+                        || url_lower.starts_with("https://")
+                        || url_lower.starts_with("about:")
+                        || url_lower.starts_with("data:")
+                        || url_lower.starts_with("file:")
+                    {
+                        url.to_string()
+                    } else {
+                        format!("https://{}", url)
+                    };
                     cmd["url"] = json!(url);
                 }
                 Ok(cmd)
@@ -667,7 +682,20 @@ pub fn parse_command(args: &[String], flags: &Flags) -> Result<Value, ParseError
                 Ok(cmd)
             }
             Some(n) if n.parse::<i32>().is_ok() => {
-                Ok(json!({ "id": id, "action": "tab_switch", "index": n.parse::<i32>().unwrap() }))
+                let index = n.parse::<i32>().unwrap();
+                let switch_cmd = json!({ "id": gen_id(), "action": "tab_switch", "index": index });
+                if rest.len() > 1 {
+                    let chained_args: Vec<String> =
+                        rest[1..].iter().map(|s| s.to_string()).collect();
+                    let sub_cmd = parse_command(&chained_args, flags)?;
+                    Ok(json!({
+                        "id": id,
+                        "action": "multi",
+                        "commands": [switch_cmd, sub_cmd]
+                    }))
+                } else {
+                    Ok(switch_cmd)
+                }
             }
             _ => Ok(json!({ "id": id, "action": "tab_list" })),
         },
