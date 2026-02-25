@@ -775,6 +775,8 @@ const tabListSchema = baseCommandSchema.extend({
 const tabSwitchSchema = baseCommandSchema.extend({
   action: z.literal('tab_switch'),
   index: z.number().nonnegative(),
+  subaction: z.string().optional(),
+  subargs: z.record(z.any()).optional(),
 });
 
 const tabCloseSchema = baseCommandSchema.extend({

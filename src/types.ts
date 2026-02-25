@@ -807,6 +807,8 @@ export interface TabListCommand extends BaseCommand {
 export interface TabSwitchCommand extends BaseCommand {
   action: 'tab_switch';
   index: number;
+  subaction?: string;
+  subargs?: Record<string, any>;
 }
 
 export interface TabCloseCommand extends BaseCommand {

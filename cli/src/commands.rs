@@ -653,7 +653,12 @@ pub fn parse_command(args: &[String], flags: &Flags) -> Result<Value, ParseError
         "tab" => match rest.get(0).map(|s| *s) {
             Some("new") => {
                 let mut cmd = json!({ "id": id, "action": "tab_new" });
-                if let Some(url) = rest.get(1) {
+                let url_arg = if rest.get(1) == Some(&"open") {
+                    rest.get(2)
+                } else {
+                    rest.get(1)
+                };
+                if let Some(url) = url_arg {
                     cmd["url"] = json!(url);
                 }
                 Ok(cmd)
@@ -667,7 +672,27 @@ pub fn parse_command(args: &[String], flags: &Flags) -> Result<Value, ParseError
                 Ok(cmd)
             }
             Some(n) if n.parse::<i32>().is_ok() => {
-                Ok(json!({ "id": id, "action": "tab_switch", "index": n.parse::<i32>().unwrap() }))
+                let index = n.parse::<i32>().unwrap();
+                if rest.len() > 1 {
+                    // Chained command: tab <n> <action> [args...]
+                    let sub_args: Vec<String> = rest[1..].iter().map(|s| s.to_string()).collect();
+                    let sub_cmd = parse_command(&sub_args, flags)?;
+                    let sub_action = sub_cmd["action"].as_str().unwrap().to_string();
+                    let mut sub_args_obj = sub_cmd.clone();
+                    if let Some(obj) = sub_args_obj.as_object_mut() {
+                        obj.remove("id");
+                        obj.remove("action");
+                    }
+                    Ok(json!({
+                        "id": id,
+                        "action": "tab_switch",
+                        "index": index,
+                        "subaction": sub_action,
+                        "subargs": sub_args_obj
+                    }))
+                } else {
+                    Ok(json!({ "id": id, "action": "tab_switch", "index": index }))
+                }
             }
             _ => Ok(json!({ "id": id, "action": "tab_list" })),
         },

@@ -768,8 +768,18 @@ async function handleTabList(
 async function handleTabSwitch(
   command: TabSwitchCommand,
   browser: BrowserManager
-): Promise<Response<TabSwitchData>> {
+): Promise<Response<any>> {
   const result = await browser.switchTo(command.index);
+
+  if (command.subaction) {
+    const subCommand = {
+      ...command.subargs,
+      id: command.id,
+      action: command.subaction,
+    } as Command;
+    return await executeCommand(subCommand, browser);
+  }
+
   const page = browser.getPage();
   return successResponse(command.id, {
     ...result,
